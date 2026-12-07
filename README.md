@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icon.svg" alt="Иконка приложения" width="144" height="144">
+  <img src="icon.svg" alt="Иконка Приложения" width="144" height="144">
 </p>
 
-<h1 align="center">Название проекта</h1>
+<h1 align="center">YouGram</h1>
 
 <p align="center">
   Открытый клиент Telegram для Android в стиле Material You<br>
