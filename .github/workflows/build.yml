@@ -24,7 +24,8 @@ jobs:
       # Android SDK уже есть на ubuntu-latest (ANDROID_HOME). Принимаем лицензии,
       # чтобы Gradle сам докачал NDK/CMake нужных версий.
       - name: Accept Android SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+        # sdkmanager требует Java 17, а сборке проекта нужна Java 11, поэтому запускаем его с JAVA_HOME_17_X64.
+        run: yes | JAVA_HOME="$JAVA_HOME_17_X64" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -57,7 +58,10 @@ jobs:
             NDK_VER=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -n 1)
             echo "Берём установленную на раннере: $NDK_VER"
           fi
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VER" > /dev/null || true
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VER" ]; then
+            JAVA_HOME="$JAVA_HOME_17_X64" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VER"
+          fi
+          test -d "$ANDROID_HOME/ndk/$NDK_VER/toolchains/llvm/prebuilt/linux-x86_64/sysroot" || { echo "NDK $NDK_VER не установлена" >&2; exit 1; }
           echo "NDK=$ANDROID_HOME/ndk/$NDK_VER" >> "$GITHUB_ENV"
           echo "NINJA_PATH=$(which ninja)" >> "$GITHUB_ENV"
 
@@ -84,4 +88,3 @@ jobs:
           name: apk-arm64-debug
           path: "**/build/outputs/apk/**/*.apk"
           if-no-files-found: error
-
