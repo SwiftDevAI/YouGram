@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 11
 
       # Android SDK уже есть на ubuntu-latest (ANDROID_HOME). Принимаем лицензии,
       # чтобы Gradle сам докачал NDK/CMake нужных версий.
