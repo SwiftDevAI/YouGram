@@ -1,0 +1,48 @@
+name: Build APK (arm64, no keystore)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # В Telegram-Android ключи API лежат в BuildVars.java, подставляем свои из секретов.
+      - name: Set Telegram API credentials
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          F=$(find . -name BuildVars.java | head -n 1)
+          echo "BuildVars: $F"
+          sed -i -E "s/(APP_ID = )[0-9]+;/\1${TG_API_ID};/" "$F"
+          sed -i -E "s/(APP_HASH = \")[0-9a-fA-F]*(\";)/\1${TG_API_HASH}\2/" "$F"
+
+      # Debug-сборка подписывается автоматическим debug-ключом: keytool и секреты подписи не нужны.
+      # Подходит для теста на планшете. Для постоянной версии позже понадобится свой ключ.
+      - name: Build debug APK (arm64-v8a)
+        run: ./gradlew assembleDebug -Pandroid.injected.build.abi=arm64-v8a --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-arm64-debug
+          path: "**/build/outputs/apk/**/*.apk"
+          if-no-files-found: error
