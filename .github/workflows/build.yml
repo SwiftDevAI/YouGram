@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false
     steps:
@@ -40,6 +40,40 @@ jobs:
           fi
           printf 'APP_ID = %s\nAPP_HASH = %s\n' "$TG_API_ID" "$TG_API_HASH" > API_KEYS
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      # Нативные библиотеки (ffmpeg, libvpx, boringssl) собираются отдельно, до Gradle.
+      # Порядок и набор скриптов взят из README Telegram-FOSS.
+      - name: Install NDK required by the project
+        run: |
+          NDK_VER=$(grep -rhoE "ndkVersion[^0-9]*[0-9]+\.[0-9]+\.[0-9]+" --include=build.gradle . | grep -oE "[0-9]+\.[0-9]+\.[0-9]+" | head -n 1)
+          echo "ndkVersion из проекта: ${NDK_VER:-не найдена}"
+          if [ -z "$NDK_VER" ]; then
+            NDK_VER=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -n 1)
+            echo "Берём установленную на раннере: $NDK_VER"
+          fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VER" > /dev/null || true
+          echo "NDK=$ANDROID_HOME/ndk/$NDK_VER" >> "$GITHUB_ENV"
+          echo "NINJA_PATH=$(which ninja)" >> "$GITHUB_ENV"
+
+      - name: Build native libraries
+        working-directory: TMessagesProj/jni
+        run: |
+          set -e
+          echo "NDK=$NDK"
+          ls "$NDK" | head -n 3
+          chmod +x ./*.sh
+          ./build_libvpx_clang.sh
+          ./build_ffmpeg_clang.sh
+          ./patch_ffmpeg.sh
+          ./patch_boringssl.sh
+          ./build_boringssl.sh
+
       # Debug-сборка подписывается автоматическим debug-ключом: keytool и секреты подписи не нужны.
       # Подходит для теста на планшете. Для постоянной версии позже понадобится свой ключ.
       - name: Build debug APK (arm64-v8a)
@@ -50,3 +84,4 @@ jobs:
           name: apk-arm64-debug
           path: "**/build/outputs/apk/**/*.apk"
           if-no-files-found: error
+
