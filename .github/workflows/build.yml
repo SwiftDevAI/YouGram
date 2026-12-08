@@ -45,8 +45,8 @@ jobs:
         with:
           go-version: stable
 
-      - name: Install Ninja
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Install Ninja and assemblers
+        run: sudo apt-get update && sudo apt-get install -y ninja-build yasm nasm
 
       # Нативные библиотеки (ffmpeg, libvpx, boringssl) собираются отдельно, до Gradle.
       # Порядок и набор скриптов взят из README Telegram-FOSS.
