@@ -80,8 +80,25 @@ jobs:
 
       # Debug-сборка подписывается автоматическим debug-ключом: keytool и секреты подписи не нужны.
       # Подходит для теста на планшете. Для постоянной версии позже понадобится свой ключ.
-      - name: Build debug APK (arm64-v8a)
-        run: ./gradlew assembleDebug -Pandroid.injected.build.abi=arm64-v8a --no-daemon --stacktrace
+      # Параметр -Pandroid.injected.build.abi убран намеренно: он помечает APK как testOnly,
+      # и обычный Android отказывается его ставить (INSTALL_FAILED_TEST_ONLY).
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Inspect APK files
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "build-tools: $BT"
+          find . -path "*build/outputs/apk*" -name "*.apk" | while read -r f; do
+            echo "=================== $f"
+            ls -l "$f"
+            echo "--- подпись:"
+            JAVA_HOME="$JAVA_HOME_17_X64" "$BT/apksigner" verify --verbose --print-certs "$f" 2>&1 | head -n 15 || true
+            echo "--- пакет и SDK:"
+            "$BT/aapt" dump badging "$f" 2>&1 | grep -E "^(package|sdkVersion|targetSdkVersion|native-code)" || true
+            echo "--- нативные библиотеки (архитектуры):"
+            unzip -l "$f" | grep -oE "lib/[a-z0-9_-]+/" | sort | uniq -c || true
+          done
 
       - uses: actions/upload-artifact@v4
         with:
