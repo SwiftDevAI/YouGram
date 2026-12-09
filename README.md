@@ -58,3 +58,11 @@ org/example/tgfork/
 
 GPLv2, как и Telegram для Android. Код, взятый из exteraGram, сохраняет исходное авторство и лицензию.
 Проект неофициальный и не связан с Telegram.
+## Благодарности и авторство
+
+YouGram основан на [Telegram-FOSS](https://github.com/Telegram-FOSS-Team/Telegram-FOSS),
+который является сборкой официального клиента [Telegram для Android](https://github.com/DrKLO/Telegram).
+Движок плагинов основан на коде [exteraGram](https://github.com/exteraSquad/exteraGram).
+Авторские права на исходный код принадлежат его авторам.
+
+YouGram — неофициальный проект и не связан с Telegram или exteraGram.
