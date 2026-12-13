@@ -1,4 +1,4 @@
-name: Build APK (arm64, no keystore)
+name: Build APK (arm64, fast)
 
 on:
   push:
@@ -45,6 +45,12 @@ jobs:
         with:
           go-version: stable
 
+      # Собираем только arm64-v8a (Xiaomi Pad 7 и все современные телефоны). Это в 4 раза меньше нативной сборки.
+      - name: Limit ABI to arm64-v8a
+        run: |
+          sed -i "0,/minSdkVersion 19/s//minSdkVersion 19\n        ndk { abiFilters 'arm64-v8a' }/" TMessagesProj/build.gradle
+          grep -n "abiFilters" TMessagesProj/build.gradle
+
       - name: Install Ninja and assemblers
         run: sudo apt-get update && sudo apt-get install -y ninja-build yasm nasm
 
@@ -65,18 +71,30 @@ jobs:
           echo "NDK=$ANDROID_HOME/ndk/$NDK_VER" >> "$GITHUB_ENV"
           echo "NINJA_PATH=$(which ninja)" >> "$GITHUB_ENV"
 
+      # Кэш готовых ffmpeg/libvpx/boringssl: пересобираются, только если изменились скрипты или патчи.
+      - name: Cache native libraries
+        id: native
+        uses: actions/cache@v4
+        with:
+          path: |
+            TMessagesProj/jni/ffmpeg/build
+            TMessagesProj/jni/libvpx/build
+            TMessagesProj/jni/boringssl/build
+          key: native-arm64-${{ hashFiles('TMessagesProj/jni/*.sh', 'TMessagesProj/jni/patches/**') }}
+
       - name: Build native libraries
+        if: steps.native.outputs.cache-hit != 'true'
         working-directory: TMessagesProj/jni
         run: |
           set -e
           echo "NDK=$NDK"
           ls "$NDK" | head -n 3
           chmod +x ./*.sh
-          ./build_libvpx_clang.sh
-          ./build_ffmpeg_clang.sh
+          ./build_libvpx_clang.sh arm64
+          ./build_ffmpeg_clang.sh arm64
           ./patch_ffmpeg.sh
           ./patch_boringssl.sh
-          ./build_boringssl.sh
+          ./build_boringssl.sh arm64
 
       # Debug-сборка подписывается автоматическим debug-ключом: keytool и секреты подписи не нужны.
       # Подходит для теста на планшете. Для постоянной версии позже понадобится свой ключ.
