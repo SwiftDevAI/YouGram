@@ -101,7 +101,17 @@ jobs:
       # Параметр -Pandroid.injected.build.abi убран намеренно: он помечает APK как testOnly,
       # и обычный Android отказывается его ставить (INSTALL_FAILED_TEST_ONLY).
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      # При падении показывает только настоящие ошибки (без предупреждений) в конце лога.
+      - name: Show build errors
+        if: failure()
+        run: |
+          echo "=== строки с FAILED / error / undefined / No such file ==="
+          grep -nE "FAILED:|error:|undefined reference|undefined symbol|No such file|fatal error|Killed|out of memory" build.log | grep -v "warning:" | head -n 60 || true
+          echo "=== первые 40 строк вокруг первого FAILED: ==="
+          grep -n -m1 -B2 -A25 "FAILED:" build.log || true
 
       - name: Inspect APK files
         run: |
