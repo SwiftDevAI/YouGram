@@ -96,6 +96,17 @@ jobs:
           ./patch_boringssl.sh
           ./build_boringssl.sh arm64
 
+      # При попадании в кэш готовые библиотеки берутся из него, но патчи исходников
+      # (например, AES_ige_encrypt в boringssl) нужно наложить заново на свежий checkout.
+      - name: Apply source patches (cache hit)
+        if: steps.native.outputs.cache-hit == 'true'
+        working-directory: TMessagesProj/jni
+        run: |
+          set -e
+          chmod +x ./*.sh
+          ./patch_ffmpeg.sh
+          ./patch_boringssl.sh
+
       # Debug-сборка подписывается автоматическим debug-ключом: keytool и секреты подписи не нужны.
       # Подходит для теста на планшете. Для постоянной версии позже понадобится свой ключ.
       # Параметр -Pandroid.injected.build.abi убран намеренно: он помечает APK как testOnly,
