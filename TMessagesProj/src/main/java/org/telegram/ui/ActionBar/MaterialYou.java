@@ -32,7 +32,7 @@ public final class MaterialYou {
             return false;
         }
         SharedPreferences prefs = MessagesController.getGlobalMainSettings();
-        return prefs.getBoolean(PREF_KEY, true);
+        return prefs.getBoolean(PREF_KEY, false);
     }
 
     public static void setEnabled(boolean enabled) {
