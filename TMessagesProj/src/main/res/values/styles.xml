@@ -254,4 +254,5 @@
         <item name="android:textColor">@color/widget_badge</item>
     </style>
 
+    <style name="Theme.YouGram.Settings" parent="Theme.Material3.DayNight.NoActionBar" />
 </resources>
