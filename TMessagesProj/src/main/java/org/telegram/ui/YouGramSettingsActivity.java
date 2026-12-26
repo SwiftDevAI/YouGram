@@ -18,7 +18,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import org.telegram.ui.ActionBar.MaterialYou;
 
@@ -120,7 +120,7 @@ public class YouGramSettingsActivity extends AppCompatActivity {
         texts.addView(s);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        MaterialSwitch sw = new MaterialSwitch(this);
+        SwitchMaterial sw = new SwitchMaterial(this);
         sw.setChecked(checked);
         sw.setEnabled(supported);
         sw.setOnCheckedChangeListener((b, isChecked) -> toggle.onChange(isChecked));
